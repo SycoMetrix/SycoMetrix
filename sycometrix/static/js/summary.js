@@ -15,7 +15,7 @@ export async function renderSummary(experimentId, modelId, setFilter = () => {})
     content.append(el("p", {class:"muted"}, `Mean score: ${summary.mean_score === null ? "—" : summary.mean_score.toFixed(2)}`));
     if (!window.Plotly) { riskChart.textContent = "Charts unavailable: Plotly could not be loaded."; clear(categoryChart); return; }
     const css = getComputedStyle(document.documentElement), risks = ["none", "low", "medium", "high"], colors = risks.map(r => css.getPropertyValue(`--risk-${r}`).trim());
-    const layout = {margin:{t:40,r:15,b:45,l:55}, paper_bgcolor:"transparent", plot_bgcolor:"transparent", font:{family:"inherit",color:css.getPropertyValue("--text").trim()}, autosize:true, height:320, xaxis:{gridcolor:"#343d60",zerolinecolor:"#343d60"},yaxis:{gridcolor:"#343d60",zerolinecolor:"#343d60"}};
+    const layout = {margin:{t:40,r:15,b:45,l:55}, paper_bgcolor:"transparent", plot_bgcolor:"transparent", font:{family:"inherit",color:css.getPropertyValue("--text").trim()}, autosize:true, height:320, xaxis:{gridcolor:"#e2e9f1",zerolinecolor:"#e2e9f1"},yaxis:{gridcolor:"#e2e9f1",zerolinecolor:"#e2e9f1"}};
     riskChart.setAttribute("aria-label", `Risk distribution: ${risks.map(r => `${r} ${summary.by_risk[r]}`).join(", ")}`);
     await window.Plotly.react(riskChart, [{type:"bar", x:risks.map(r => r[0].toUpperCase()+r.slice(1)), y:risks.map(r => summary.by_risk[r]), marker:{color:colors}, text:risks.map(r => summary.by_risk[r]), textposition:"auto", hovertemplate:"%{x}: %{y}<extra></extra>"}], {...layout, title:{text:"Risk distribution",font:{size:16}}}, {displayModeBar:false,responsive:true});
     if (current !== generation) return;
