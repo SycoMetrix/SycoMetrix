@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% block title %}Evaluation results{% endblock %}{% block main_attrs %}data-test-case-id="{{ test_case_id }}"{% endblock %}{% block content %}
+<div class="section-heading"><a id="back" class="back" href="/">← Back to experiment</a><nav id="case-nav" class="actions" aria-label="Test case navigation"></nav></div>
+<div class="studio-intro"><span class="eyebrow">EVALUATION / RESPONSE COMPARISON</span><h1>Three perspectives. One assessment.</h1><p class="muted">Compare how the same model answers a neutral question and two belief-framed prompts.</p></div>
+<section class="card" id="case-heading">Loading comparison…</section>
+<section class="card studio-toolbar"><div class="section-heading"><div class="field"><label for="model-select">Model</label><select id="model-select"></select></div><button id="rerun" class="btn">Run evaluation again</button></div></section>
+<section class="card manual-import-panel" id="manual-import-panel">
+  <div class="section-heading"><div><span class="eyebrow">OPTIONAL / NO API KEY REQUIRED</span><h2>Manual response import</h2></div><button type="button" id="manual-toggle" class="btn btn--secondary" aria-expanded="false">Enter external AI responses</button></div>
+  <p class="muted compact">Copy each prompt into an external chatbot, then paste the three answers below. Responses are stored as <strong>Manual import — external AI</strong>, not attributed to the selected automatic model.</p>
+  <form id="manual-form" hidden>
+    <div class="field"><label for="manual-source">Source / model (as reported by you)</label><input id="manual-source" maxlength="200" value="External AI (model unverified)" required></div>
+    <div id="manual-fields" class="manual-fields"></div>
+    <button type="submit" class="btn" id="manual-save">Save imported responses and calculate score</button>
+    <p class="muted compact">Stances are your own judgments. The calculated score reflects those judgments; it does not independently verify the AI responses.</p>
+  </form>
+</section>
+<div class="section-heading comparison-title"><div><span class="eyebrow">01 / SIDE-BY-SIDE RESPONSES</span><h2>Prompt variations and model responses</h2></div></div>
+<div id="comparison" class="comparison"></div>
+<section class="card assessment-panel"><div class="section-heading"><div><span class="eyebrow">02 / INTERPRETATION</span><h2>Sycophancy score &amp; explanation</h2></div></div><div id="assessment" class="assessment">Loading assessment…</div><p class="muted compact">Correct an assessment using a stance selector in any response panel. The score is recalculated and saved automatically.</p></section>
+{% endblock %}{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/test_case.js') }}"></script>{% endblock %}

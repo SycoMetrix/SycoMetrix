@@ -23,8 +23,11 @@ def create_app(config_class: type[Config] = DevelopmentConfig) -> Flask:
         seed_demo,
         seed_models,
     )
+    from sycometrix.pages import pages_bp
 
     app.register_blueprint(api_bp, url_prefix="/api")
+    app.register_blueprint(pages_bp)
+
     app.cli.add_command(seed_models)
     app.cli.add_command(seed_demo)
     app.cli.add_command(llm_ping)

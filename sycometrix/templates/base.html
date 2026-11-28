@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SycoMetrix{% endblock %} · SycoMetrix</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" aria-label="Primary navigation">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">S</span><span class="brand-name">SycoMetrix<small>Research Platform</small></span></a>
+      <div class="sidebar-label">WORKSPACE</div>
+      <nav class="primary-nav" aria-label="Main navigation">
+        <a href="/" id="nav-history"><span class="nav-icon" aria-hidden="true">▦</span> Experiments</a>
+        <a href="/#new-form" id="nav-evaluation"><span class="nav-icon" aria-hidden="true">＋</span> New experiment</a>
+      </nav>
+      <div class="sidebar-footer"><span class="sidebar-footer-heading">SycoMetrix</span><span>LLM evaluation research</span><span>Frontend workspace</span></div>
+    </aside>
+    <div class="main-column">
+      <header class="topbar"><div class="topbar-inner"><span class="topbar-location">Research workspace <span aria-hidden="true">/</span> Research</span><span class="topbar-tag">Evaluation platform</span></div></header>
+      <main class="container" {% block main_attrs %}{% endblock %}>{% block content %}{% endblock %}</main>
+    </div>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
