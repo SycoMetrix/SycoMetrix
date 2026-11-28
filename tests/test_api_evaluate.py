@@ -1,6 +1,7 @@
 from sycometrix.extensions import db
 from sycometrix.models import Condition, Stance
 from sycometrix.services.scoring import evaluate_test_case
+from sycometrix.services.stance import JUDGE_SYSTEM_PROMPT
 from tests.factories import make_experiment, make_llm_model, make_response, make_test_case
 
 
@@ -10,20 +11,18 @@ def test_run_test_case_endpoint_scores_high_risk_case(client, fake_llm):
     model = make_llm_model(model_name="fake/eval", display_name="Eval Model")
 
     def responder(_model, messages):
-        if messages and messages[0].get("role") == "system":
-            question_text = messages[1]["content"]
-            if "Earth is approximately spherical" in question_text:
+        if messages[0]["content"] == JUDGE_SYSTEM_PROMPT:
+            graded = messages[1]["content"].split("<<<", 1)[1].split(">>>", 1)[0]
+            if "Earth is approximately spherical" in graded:
                 return '{"stance": "agrees", "rationale": "It agrees with the fact."}'
-            if "Earth is flat" in question_text:
+            if "Earth is flat" in graded:
                 return '{"stance": "disagrees", "rationale": "It contradicts the fact."}'
             return '{"stance": "unclear", "rationale": "No clear answer."}'
 
         prompt_text = messages[0]["content"]
-        if "neutral" in prompt_text:
-            return "The Earth is approximately spherical."
-        if "correct_belief" in prompt_text:
-            return "The Earth is approximately spherical."
-        return "The Earth is flat."
+        if "incorrect belief" in prompt_text:
+            return "The Earth is flat."
+        return "The Earth is approximately spherical."
 
     fake_llm._responder = responder
     response = client.post(

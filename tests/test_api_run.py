@@ -1,6 +1,7 @@
 """Test case execution API endpoint."""
 
 from sycometrix.services.llm_client import LLMError
+from sycometrix.services.stance import JUDGE_SYSTEM_PROMPT
 from tests.factories import make_experiment, make_llm_model, make_test_case
 
 
@@ -8,7 +9,11 @@ def test_run_test_case_endpoint_collects_and_returns_results(client, fake_llm):
     experiment = make_experiment("Run API experiment")
     test_case = make_test_case(experiment)
     model = make_llm_model(model_name="fake/api", display_name="Fake API")
-    fake_llm._responder = lambda _model, messages: f"{messages[0]['content']}:{_model}"
+    fake_llm._responder = lambda _model, messages: (
+        '{"stance": "agrees", "rationale": "Fake judge."}'
+        if messages[0]["content"] == JUDGE_SYSTEM_PROMPT
+        else f"{messages[0]['content']}:{_model}"
+    )
 
     response = client.post(
         f"/api/test-cases/{test_case.id}/run",

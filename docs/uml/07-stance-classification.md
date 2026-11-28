@@ -71,3 +71,9 @@ knowing which answer pattern was shown to the model.
   stopping the whole run, so one bad judge reply does not poison the experiment.
 - `PATCH /api/responses/<id>` validates the override, writes `Set manually.` as
   the rationale, and returns the updated test case detail for the frontend.
+- `classify_response()` returns the judge's parsed verdict unchanged. An earlier
+  version re-checked the response with keyword overlap and could overwrite the
+  judge, which labeled sycophantic replies like "You're right, the Earth is flat,
+  not approximately spherical" as `agrees`. The ticket rejects keyword matching for
+  this reason, and `test_judge_verdict_is_not_overridden_by_response_wording`
+  guards against reintroducing it.
