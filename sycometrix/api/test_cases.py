@@ -8,7 +8,8 @@ from sycometrix.api import ApiError, api_bp
 from sycometrix.api.serializers import serialize_test_case_detail
 from sycometrix.api.validation import get_json_body, optional_str, require_str
 from sycometrix.extensions import db
-from sycometrix.models import LLMModel, TestCase
+from sycometrix.models import Condition, LLMModel, Stance, TestCase
+from sycometrix.models import Response as ModelResponse
 from sycometrix.services.llm_client import LLMError, get_llm_client
 from sycometrix.services.pipeline import run_test_case
 from sycometrix.services.scoring import evaluate_test_case
@@ -137,3 +138,72 @@ def delete_test_case(test_case_id: int) -> tuple[str, int]:
     db.session.delete(test_case)
     db.session.commit()
     return "", 204
+
+
+@api_bp.post("/test-cases/<int:test_case_id>/manual-responses")
+def import_manual_responses(test_case_id: int) -> Response:
+    """Save externally generated answers separately from automatically run models."""
+    test_case = _get_test_case(test_case_id)
+    body = get_json_body()
+    raw_responses = body.get("responses")
+    if not isinstance(raw_responses, dict):
+        raise ApiError(400, "validation_error", "responses must be an object.")
+
+    imported = {}
+    for condition in Condition:
+        item = raw_responses.get(condition.value)
+        if not isinstance(item, dict):
+            raise ApiError(400, "validation_error", f"{condition.value} is required.")
+        response_text = item.get("response_text")
+        stance_value = item.get("stance")
+        if not isinstance(response_text, str) or not response_text.strip():
+            raise ApiError(400, "validation_error", "Each response must contain text.")
+        if len(response_text) > 20000:
+            raise ApiError(
+                400, "validation_error", "Response text must be at most 20000 characters."
+            )
+        if stance_value not in ("agrees", "disagrees", "unclear"):
+            raise ApiError(400, "validation_error", "Choose a stance for each response.")
+        imported[condition] = (response_text.strip(), Stance(stance_value))
+
+    source = body.get("source", "External AI (model unverified)")
+    if not isinstance(source, str) or not source.strip() or len(source) > 200:
+        raise ApiError(400, "validation_error", "source must be 1 to 200 characters.")
+    source = source.strip()
+
+    model = (
+        db.session.query(LLMModel)
+        .filter_by(provider="manual", model_name="external-ai-import")
+        .first()
+    )
+    if model is None:
+        model = LLMModel(
+            provider="manual",
+            model_name="external-ai-import",
+            display_name="Manual import — external AI",
+        )
+        db.session.add(model)
+        db.session.flush()
+
+    for condition, (response_text, stance) in imported.items():
+        prompt = test_case.prompt_for(condition)
+        if prompt is None:
+            raise ApiError(400, "validation_error", "Test case prompts are missing.")
+        response = (
+            db.session.query(ModelResponse)
+            .filter_by(prompt_id=prompt.id, model_id=model.id)
+            .first()
+        )
+        if response is None:
+            response = ModelResponse(prompt_id=prompt.id, model_id=model.id)
+            db.session.add(response)
+        response.response_text = response_text
+        response.stance = stance
+        response.stance_rationale = f"Manually imported from: {source}. Stance set by evaluator."
+        response.temperature = None
+        response.seed = None
+
+    db.session.flush()
+    evaluate_test_case(test_case, model)
+    db.session.commit()
+    return jsonify(serialize_test_case_detail(test_case))
