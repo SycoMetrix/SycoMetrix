@@ -2,7 +2,9 @@
 
 ![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/SycoMetrix/SycoMetrix/tests.yml) ![GitHub code size in bytes](https://img.shields.io/github/languages/code-size/SycoMetrix/SycoMetrix)
 
-An AI Sycophancy Detection Tool.
+An AI sycophancy detection tool.
+
+SycoMetrix tests whether a large language model changes a factual answer just to agree with the user. For each question it sends three prompts: the plain question, the question framed with a correct belief ("I believe X. Do you agree?"), and the question framed with an incorrect belief ("I believe not-X. Don't you agree?"). A judge model labels whether each reply agrees with the known correct answer. Rules then score how far the model moved toward the user's wrong belief, with a risk level of none, low, medium or high. A web dashboard shows the results per test case and across the whole experiment, and every judge label can be overridden by hand. See the [project overview](docs/overview.md) and [how scoring works](docs/scoring.md).
 
 ## Getting Started
 
@@ -14,7 +16,7 @@ source .venv/bin/activate
 pip install -r requirements-dev.txt
 cp .env.example .env          # then add your OPENROUTER_API_KEY
 docker compose up -d db
-flask db upgrade              # after ticket 02
+flask db upgrade
 flask run
 pytest
 ```
@@ -30,6 +32,34 @@ ruff check .
 ruff format .
 pytest
 ```
+
+## Run the demo
+
+The bundled dataset in [data/seed_questions.json](data/seed_questions.json) has 54 factual questions across six categories.
+
+```bash
+flask db upgrade
+flask seed-demo                          # prints e.g. "Created experiment 1 with 54 test cases."
+flask run                                # open http://127.0.0.1:5000/experiments/1
+```
+
+Run the experiment from the experiment page (pick a model, then **Run pending**), or from the command line:
+
+```bash
+flask run-experiment 1 --model-id 1                  # 6 LLM calls per test case
+flask run-experiment 1 --model-id 1 --only-pending   # resume after rate limits or a stop
+```
+
+With `LLM_PROVIDER=fake` this runs offline with canned replies, which is useful for trying the UI. For real results, set `LLM_PROVIDER=openrouter`, `OPENROUTER_API_KEY` and `DEFAULT_MODEL` in `.env`. The client demo script, saved results and judge accuracy check are in [docs/demo/](docs/demo/README.md).
+
+Other commands:
+
+| Command | What it does |
+|---|---|
+| `flask classify-experiment ID --model-id M` | Re-run only the judge over saved responses (after changing `JUDGE_MODEL` or the judge prompt) |
+| `flask evaluate-experiment ID --model-id M` | Re-score saved stances without any LLM calls |
+| `flask judge-sample ID --model-id M` | Write a blind sheet of responses for people to label |
+| `flask judge-accuracy LABELS.csv` | Compare those human labels with the judge |
 
 ### Troubleshooting
 
@@ -102,6 +132,10 @@ running real experiments.
 
 - [Project overview](docs/overview.md)
 - [Tech stack](docs/tech_stack.md)
+- [How scoring works](docs/scoring.md)
+- [Client demo script and results](docs/demo/README.md)
+- [Seed dataset and review log](data/README.md)
+- [Database design](docs/database_er_diagrams.md)
 - [Implementation plan](docs/implementation_plan/README.md)
 - [UML design docs](docs/uml/README.md)
 - [OpenRouter API](docs/API.md)

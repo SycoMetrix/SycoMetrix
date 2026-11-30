@@ -18,6 +18,8 @@ def create_app(config_class: type[Config] = DevelopmentConfig) -> Flask:
     from sycometrix.cli import (
         classify_experiment,
         evaluate_experiment,
+        judge_accuracy_command,
+        judge_sample,
         llm_ping,
         run_experiment,
         seed_demo,
@@ -34,4 +36,6 @@ def create_app(config_class: type[Config] = DevelopmentConfig) -> Flask:
     app.cli.add_command(run_experiment)
     app.cli.add_command(classify_experiment)
     app.cli.add_command(evaluate_experiment)
+    app.cli.add_command(judge_sample)
+    app.cli.add_command(judge_accuracy_command)
     return app

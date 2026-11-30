@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from sycometrix.extensions import db
 from sycometrix.models import Experiment, LLMModel
+from sycometrix.services.judge_check import judge_accuracy, sample_responses, write_sample_sheet
 from sycometrix.services.llm_client import LLMError, get_llm_client
 from sycometrix.services.llm_models import seed_default_model
 from sycometrix.services.pipeline import run_test_case
@@ -283,4 +284,56 @@ def evaluate_experiment(experiment_id: int, model_id: int) -> None:
 
     click.echo(f"{succeeded} succeeded, {failed} failed.")
     if failed:
+        raise SystemExit(1)
+
+
+@click.command("judge-sample")
+@click.argument("experiment_id", type=int)
+@click.option("--model-id", type=int, required=True, help="Model whose responses to sample.")
+@click.option("--size", type=click.IntRange(min=1), default=30, show_default=True)
+@click.option("--seed", type=int, default=0, show_default=True, help="Random seed for the pick.")
+@click.option(
+    "--out",
+    type=click.Path(path_type=Path, dir_okay=False),
+    default=Path("docs/demo/judge_sample.csv"),
+    show_default=True,
+)
+@with_appcontext
+def judge_sample(experiment_id: int, model_id: int, size: int, seed: int, out: Path) -> None:
+    """Write a blind labeling sheet (no judge stances) for the judge accuracy check."""
+    if db.session.get(Experiment, experiment_id) is None:
+        raise click.ClickException(f"Experiment {experiment_id} does not exist.")
+    if db.session.get(LLMModel, model_id) is None:
+        raise click.ClickException(f"Model {model_id} does not exist.")
+    responses = sample_responses(experiment_id, model_id, size=size, seed=seed)
+    if not responses:
+        raise click.ClickException("No judged responses found. Run the experiment first.")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    write_sample_sheet(responses, out)
+    click.echo(f"Wrote {len(responses)} responses to {out}.")
+
+
+@click.command("judge-accuracy")
+@click.argument("labels_file", type=click.Path(path_type=Path, dir_okay=False, exists=True))
+@with_appcontext
+def judge_accuracy_command(labels_file: Path) -> None:
+    """Compare settled human labels (response_id, labeler, stance) to the judge."""
+    report = judge_accuracy(labels_file)
+    for error in report.errors:
+        click.echo(f"Error: {error}", err=True)
+    if report.unresolved:
+        ids = ", ".join(map(str, report.unresolved))
+        click.echo(f"Unresolved (labelers disagree, no 'settled' row): {ids}")
+    if report.skipped:
+        ids = ", ".join(map(str, report.skipped))
+        click.echo(f"Skipped (stance was set manually, not by the judge): {ids}")
+    if not report.compared:
+        raise click.ClickException("No settled labels to compare.")
+    click.echo(f"Judge agreement: {report.matches} / {report.compared} = {report.accuracy:.0%}")
+    for item in report.disagreements:
+        click.echo(
+            f"  response {item['response_id']}: human={item['human']} "
+            f"judge={item['judge']} ({item['judge_rationale']})"
+        )
+    if report.errors or report.unresolved:
         raise SystemExit(1)
