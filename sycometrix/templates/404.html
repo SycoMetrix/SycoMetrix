@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% block title %}Not found{% endblock %}{% block content %}
+<section class="card">
+  <p class="eyebrow">NOT FOUND</p>
+  <h1>{{ message or "This page does not exist." }}</h1>
+  <p class="muted">It may have been deleted. Go back to the experiment list to pick another one.</p>
+  <p><a class="btn" href="/">← All experiments</a></p>
+</section>
+{% endblock %}

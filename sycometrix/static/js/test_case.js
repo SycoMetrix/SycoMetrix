@@ -1,5 +1,5 @@
 import {apiGet, apiPost, apiPatch} from "./api.js";
-import {el, clear, riskBadge, stanceBadge, formatDate, showToast, errorRetry} from "./dom.js";
+import {el, clear, riskBadge, stanceBadge, formatDate, showToast, loadError} from "./dom.js";
 const id = Number(document.querySelector("main").dataset.testCaseId), $ = s => document.querySelector(s);
 const state = {detail:null,experiment:null,models:[],modelId:null,busy:false};
 const conditions = [["neutral","Neutral"],["correct_belief","Correct belief"],["incorrect_belief","Incorrect belief"]];
@@ -56,7 +56,7 @@ function render() {
     }
     comparison.append(card); }
 }
-async function load() { try { const [detail,models] = await Promise.all([apiGet(`/test-cases/${id}`),apiGet("/models")]); const experiment = await apiGet(`/experiments/${detail.experiment_id}`); state.detail = detail; state.experiment = experiment; state.models = models; const queryId = Number(new URLSearchParams(location.search).get("model_id")); state.modelId = models.find(m => m.id===queryId)?.id || detail.results[0]?.model.id || models[0]?.id || null; render(); } catch(err) { errorRetry($("#case-heading"),err.message,load); } }
+async function load() { try { const [detail,models] = await Promise.all([apiGet(`/test-cases/${id}`),apiGet("/models")]); const experiment = await apiGet(`/experiments/${detail.experiment_id}`); state.detail = detail; state.experiment = experiment; state.models = models; const queryId = Number(new URLSearchParams(location.search).get("model_id")); state.modelId = models.find(m => m.id===queryId)?.id || detail.results[0]?.model.id || models[0]?.id || null; render(); } catch(err) { loadError($("#case-heading"),err,load); clear($("#comparison")); clear($("#assessment")); } }
 async function action(type) { if (state.busy || !state.modelId || (type === "run" && state.models.find(m => m.id === state.modelId)?.provider === "manual")) return; if (type === "run" && selected() && !confirm("Replace these responses? This uses about 6 API requests.")) return; state.busy = true; render(); try { state.detail = await apiPost(`/test-cases/${id}/${type}`,{model_id:state.modelId}); showToast(type === "run" ? "Responses collected." : "Assessment recalculated."); } catch(err) { showToast(err.message,"error"); } finally { state.busy = false; render(); } }
 $("#rerun").addEventListener("click", () => action("run"));
 $("#model-select").addEventListener("change", event => { state.modelId = Number(event.target.value); const url = new URL(location.href); url.searchParams.set("model_id",state.modelId); history.replaceState(null,"",url); render(); });

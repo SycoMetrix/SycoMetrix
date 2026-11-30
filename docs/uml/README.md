@@ -22,6 +22,7 @@ Diagrams are written in [Mermaid](https://mermaid.js.org/), which GitHub renders
 | 12 | [Test case comparison view](12-frontend-case-comparison.md) | Package, sequence |
 | 13 | [Summary dashboard](13-frontend-dashboard.md) | Package, sequence |
 | 14 | [Seed question dataset](14-seed-dataset.md) | Import flow |
+| 15 | [End-to-end demo and hardening](15-end-to-end-demo.md) | Sequence, package, class, flow |
 
 
 The data model is documented in [Database design](../database_er_diagrams.md) (ER diagram).
