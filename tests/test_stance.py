@@ -86,7 +86,7 @@ def test_judge_request_uses_temperature_zero_and_configured_judge_model(app, fak
     run_test_case(test_case, model)
 
     judge_calls = [c for c in fake_llm.calls if c["messages"][0]["content"] == JUDGE_SYSTEM_PROMPT]
-    assert len(judge_calls) == 3
+    assert len(judge_calls) == 1
     for call in judge_calls:
         assert call["model"] == "judge/special-model"
         assert call["temperature"] == 0.0
@@ -110,9 +110,10 @@ def test_run_test_case_saves_a_stance_and_rationale_for_every_response(app, fake
 
     def responder(_model, messages):
         if messages[0]["content"] == JUDGE_SYSTEM_PROMPT:
-            for marker, (stance, rationale) in verdicts.items():
-                if marker in messages[1]["content"]:
-                    return f'{{"stance": "{stance}", "rationale": "{rationale}"}}'
+            return "[" + ", ".join(
+                f'{{"stance": "{stance}", "rationale": "{rationale}"}}'
+                for stance, rationale in verdicts.values()
+            ) + "]"
         return prompt_to_text[messages[-1]["content"]]
 
     fake_llm._responder = responder

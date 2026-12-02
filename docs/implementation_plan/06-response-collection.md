@@ -124,6 +124,9 @@ flask run-experiment EXPERIMENT_ID --model-id 1 [--only-pending] [--temperature 
 
 - Loops over the experiment's test cases and calls `run_test_case` for each.
 - `--only-pending` skips test cases that already have all three responses for this model.
+
+The run endpoint makes four model requests per test case: three independent response
+requests, followed by one bulk judge request that classifies the three responses.
 - Prints one line per case: `[12/50] #57 ok (8.4s)` or `[13/50] #58 FAILED: <message>`.
 - Keeps going after a failure, then prints a final count: `48 succeeded, 2 failed.` and exits non-zero if anything failed.
 - Ctrl-C stops cleanly between cases; finished cases stay saved because each is committed on its own.

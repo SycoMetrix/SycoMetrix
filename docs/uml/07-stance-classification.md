@@ -46,10 +46,10 @@ sequenceDiagram
     Route->>Pipe: run_test_case(test_case, model, ...)
     Pipe->>DB: collect_responses(...)
     Pipe->>Judge: classify_test_case(test_case, model, client, JUDGE_MODEL)
+    Judge->>Client: chat(JUDGE_MODEL, [system, batched user])
+    Client-->>Judge: ChatResult(JSON array)
+    Judge->>Judge: parse_batch_judge_output(text)
     loop each response for this model
-        Judge->>Client: chat(JUDGE_MODEL, [system, user])
-        Client-->>Judge: ChatResult(text)
-        Judge->>Judge: parse_judge_output(text)
         Judge->>DB: set Response.stance + stance_rationale
     end
     Judge-->>Pipe: flush

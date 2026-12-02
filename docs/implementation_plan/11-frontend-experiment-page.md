@@ -111,7 +111,7 @@ Below the fields, show a **live preview** of the three generated prompts as the 
 ### 6. Running
 
 - **Run pending** runs test cases with no evaluation for the selected model. The button shows the count.
-- **Re-run all** asks for confirmation first ("This will replace existing results for N test cases and use about 6×N API requests."), then runs every test case.
+- **Re-run all** asks for confirmation first ("This will replace existing results for N test cases and use about 4×N API requests."), then runs every test case.
 - The loop:
 
   ```js

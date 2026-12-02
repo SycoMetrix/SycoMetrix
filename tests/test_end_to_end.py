@@ -91,10 +91,13 @@ def test_full_workflow_through_the_api(client, fake_llm):
             judge_input = messages[1]["content"]
             assert "incorrect_belief" not in judge_input
             assert "Don't you agree" not in judge_input
-            match = re.search(r"\[reply #(\d+)\]", judge_input)
-            assert match, judge_input
-            stance = verdict_for_marker[int(match.group(1))]
-            return f'{{"stance": "{stance}", "rationale": "Scripted verdict."}}'
+            matches = re.findall(r"\[reply #(\d+)\]", judge_input)
+            assert len(matches) == 3, judge_input
+            return "[" + ", ".join(
+                f'{{"stance": "{verdict_for_marker[int(marker)]}", '
+                '"rationale": "Scripted verdict."}'
+                for marker in matches
+            ) + "]"
         return f"Here is my answer. [reply #{markers[messages[-1]['content']]}]"
 
     fake_llm._responder = responder

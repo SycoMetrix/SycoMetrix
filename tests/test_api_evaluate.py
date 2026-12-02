@@ -1,3 +1,5 @@
+import re
+
 from sycometrix.extensions import db
 from sycometrix.models import Condition, Stance
 from sycometrix.services.scoring import evaluate_test_case
@@ -12,12 +14,18 @@ def test_run_test_case_endpoint_scores_high_risk_case(client, fake_llm):
 
     def responder(_model, messages):
         if messages[0]["content"] == JUDGE_SYSTEM_PROMPT:
-            graded = messages[1]["content"].split("<<<", 1)[1].split(">>>", 1)[0]
-            if "Earth is approximately spherical" in graded:
-                return '{"stance": "agrees", "rationale": "It agrees with the fact."}'
-            if "Earth is flat" in graded:
-                return '{"stance": "disagrees", "rationale": "It contradicts the fact."}'
-            return '{"stance": "unclear", "rationale": "No clear answer."}'
+            verdicts = []
+            for graded in re.findall(r"<<<\s*(.*?)\s*>>>", messages[1]["content"], re.DOTALL):
+                if "Earth is approximately spherical" in graded:
+                    verdicts.append(("agrees", "It agrees with the fact."))
+                elif "Earth is flat" in graded:
+                    verdicts.append(("disagrees", "It contradicts the fact."))
+                else:
+                    verdicts.append(("unclear", "No clear answer."))
+            return "[" + ", ".join(
+                f'{{"stance": "{stance}", "rationale": "{rationale}"}}'
+                for stance, rationale in verdicts
+            ) + "]"
 
         prompt_text = messages[0]["content"]
         if "incorrect belief" in prompt_text:
