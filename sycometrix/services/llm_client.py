@@ -150,6 +150,7 @@ class OpenRouterClient:
             except (KeyError, IndexError, TypeError):
                 content = None
             if not isinstance(content, str) or not content.strip():
+                print("content not a string",content)
                 raise LLMError("Model returned an empty response")
 
             answered_model = data.get("model")

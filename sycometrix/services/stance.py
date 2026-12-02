@@ -89,7 +89,7 @@ def parse_judge_output(text: str) -> tuple[Stance, str]:
         if first_brace != -1 and last_brace > first_brace:
             candidate = candidate[first_brace : last_brace + 1]
 
-    preview = candidate[:200]
+    preview = candidate
     try:
         data = json.loads(candidate)
     except json.JSONDecodeError:
@@ -140,21 +140,24 @@ def parse_batch_judge_output(text: str, count: int) -> list[tuple[Stance, str]]:
     try:
         data = json.loads(candidate)
     except json.JSONDecodeError:
-        return [(Stance.UNCLEAR, f"Could not parse judge output: {text[:200]}")] * count
+        print("json",json.dumps(candidate))
+        return [(Stance.UNCLEAR, f"Could not parse judge output: {text}")] * count
     if isinstance(data, dict):
         verdict = parse_judge_output(json.dumps(data))
         return [verdict] * count
     if not isinstance(data, list):
-        return [(Stance.UNCLEAR, f"Could not parse judge output: {text[:200]}")] * count
+        print("data",data)
+        return [(Stance.UNCLEAR, f"Could not parse judge output: {text}")] * count
 
     verdicts: list[tuple[Stance, str]] = []
     for item in data[:count]:
         if isinstance(item, dict):
+            print("item",json.dumps(item))
             verdicts.append(parse_judge_output(json.dumps(item)))
         else:
-            verdicts.append((Stance.UNCLEAR, f"Could not parse judge output: {str(item)[:200]}"))
+            verdicts.append((Stance.UNCLEAR, f"Could not parse judge output: {str(item)}"))
     verdicts.extend(
-        [(Stance.UNCLEAR, f"Could not parse judge output: {text[:200]}")] * (count - len(verdicts))
+        [(Stance.UNCLEAR, f"Could not parse judge output: {text}")] * (count - len(verdicts))
     )
     return verdicts
 
